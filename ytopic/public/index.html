@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube AI Topic Finder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Outfit', sans-serif; background: #0f172a; color: white; }
+        .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .gradient-text { background: linear-gradient(90deg, #38bdf8, #818cf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    </style>
+</head>
+<body class="min-h-screen py-10 px-5">
+    <div class="max-w-4xl mx-auto">
+        <header class="text-center mb-12">
+            <h1 class="text-5xl font-bold mb-4 gradient-text">YouTube AI Topic Finder</h1>
+            <p class="text-gray-400">Discover viral video ideas for your YouTube channel</p>
+        </header>
+
+        <div class="glass p-8 rounded-2xl mb-8 flex gap-4">
+            <input type="text" id="keyword" placeholder="Enter keyword (e.g. WordPress AI)" class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 focus:outline-none focus:border-sky-500">
+            <button onclick="findTopics()" class="bg-sky-500 hover:bg-sky-600 px-6 py-2 rounded-lg font-bold transition">Find Topics</button>
+        </div>
+
+        <div id="results" class="hidden">
+            <div class="grid md:grid-cols-2 gap-6 mb-8">
+                <div class="glass p-6 rounded-2xl">
+                    <h2 class="text-xl font-bold mb-4 text-sky-400">🔥 Top Search Queries</h2>
+                    <ul id="topList" class="space-y-2 text-gray-300"></ul>
+                </div>
+                <div class="glass p-6 rounded-2xl">
+                    <h2 class="text-xl font-bold mb-4 text-indigo-400">📈 Rising Trends</h2>
+                    <ul id="risingList" class="space-y-2 text-gray-300"></ul>
+                </div>
+            </div>
+
+            <div class="glass p-8 rounded-2xl">
+                <h2 class="text-2xl font-bold mb-6 gradient-text">🎬 Suggested Video Titles</h2>
+                <div id="titleList" class="grid gap-4"></div>
+            </div>
+        </div>
+
+        <div id="loading" class="hidden text-center py-10">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-sky-500 mx-auto mb-4"></div>
+            <p>Searching Google Trends...</p>
+        </div>
+    </div>
+
+    <script>
+        async function findTopics() {
+            const keyword = document.getElementById('keyword').value;
+            if (!keyword) return;
+
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('results').classList.add('hidden');
+
+            try {
+                const res = await fetch(`/api/trending?keyword=${encodeURIComponent(keyword)}`);
+                const data = await res.json();
+
+                if (data.error) throw new Error(data.error);
+
+                // Populate Top Queries
+                const topList = document.getElementById('topList');
+                topList.innerHTML = data.top.map(q => `<li>${q.query} <span class="text-gray-500">(${q.value})</span></li>`).join('');
+
+                // Populate Rising Trends
+                const risingList = document.getElementById('risingList');
+                risingList.innerHTML = data.rising.map(q => `<li>${q.query} <span class="text-sky-500">+${q.value}%</span></li>`).join('');
+
+                // Populate Titles
+                const titleList = document.getElementById('titleList');
+                titleList.innerHTML = data.titles.map(t => `
+                    <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 hover:border-sky-500 transition cursor-pointer">
+                        ${t}
+                    </div>
+                `).join('');
+
+                document.getElementById('results').classList.remove('hidden');
+            } catch (err) {
+                alert("Error: " + err.message);
+            } finally {
+                document.getElementById('loading').classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
